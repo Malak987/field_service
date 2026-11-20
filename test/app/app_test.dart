@@ -232,6 +232,58 @@ void main() {
     expect(app.authentication.currentUser, isNull);
   });
 
+  testWidgets('password saved on the reset screen keeps its confirmation when '
+      'the recovery sign-out arrives late, until Back to Sign In', (
+    tester,
+  ) async {
+    await app.configure(user: adminUser);
+    await app.pump(tester);
+    app.authentication.recoverySignOutDelivery =
+        RecoverySignOutDelivery.afterUpdate;
+    app.authentication.events.add(AuthSessionEvent.passwordRecovery);
+    await tester.pumpAndSettle();
+    expect(find.byType(ResetPasswordPage), findsOneWidget);
+
+    await tester.enterText(find.byType(TextFormField).at(0), 'NewPassword1!');
+    await tester.enterText(find.byType(TextFormField).at(1), 'NewPassword1!');
+    await tester.ensureVisible(find.text('Save New Password'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save New Password'));
+    // Settles the save AND delivers the provider's late signedOut event.
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+
+    expect(app.authentication.updatePasswordCalls, 1);
+    expect(app.authentication.recoverySignedOutEvents, 1);
+    expect(app.authentication.signOutCalls, 0);
+    expect(app.authentication.currentUser, isNull);
+    expect(
+      sl<AuthenticationCubit>().state.status,
+      AuthenticationStatus.passwordResetSuccess,
+    );
+    expect(find.byType(ResetPasswordPage), findsOneWidget);
+    expect(
+      find.text(
+        'Your password has been reset successfully. '
+        'You can now sign in with your new password.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.byType(LoginPage), findsNothing);
+
+    // Only the user's own action leaves the confirmation.
+    await tester.tap(find.text('Back to Sign In'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LoginPage), findsOneWidget);
+    expect(app.router.routeInformationProvider.value.uri.path, AppRoutes.login);
+    expect(
+      sl<AuthenticationCubit>().state.status,
+      AuthenticationStatus.unauthenticated,
+    );
+  });
+
   for (final entry in {
     AppRoutes.register: RegisterPage,
     AppRoutes.forgotPassword: ForgotPasswordPage,

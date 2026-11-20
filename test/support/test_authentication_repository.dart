@@ -16,6 +16,21 @@ const AppUser technicianUser = AppUser(
   role: 'technician',
 );
 
+/// When the fake delivers the provider `signedOut` event that ends the
+/// temporary password-recovery session after a successful
+/// [TestAuthenticationRepository.updatePassword].
+enum RecoverySignOutDelivery {
+  /// Delivered while `updatePassword` is still running (before it returns).
+  duringUpdate,
+
+  /// Delivered only after `updatePassword` has returned (a later event-loop
+  /// turn), as Supabase may deliver auth events asynchronously.
+  afterUpdate,
+
+  /// Never delivered (e.g. the provider's sign-out request failed silently).
+  none,
+}
+
 /// Test double only. Production always uses AuthenticationRepositoryImpl.
 class TestAuthenticationRepository implements AuthenticationRepository {
   AppUser? currentUser;
@@ -36,6 +51,14 @@ class TestAuthenticationRepository implements AuthenticationRepository {
   Completer<void>? pendingAccountDeletionPreview;
   Completer<void>? pendingAccountDeletionConfirm;
   bool emitSignOutEvent = true;
+
+  // Password recovery (kept separate from the user-initiated [signOut]).
+  int updatePasswordCalls = 0;
+  int recoverySignedOutEvents = 0;
+  Object? updatePasswordError;
+  Completer<void>? pendingUpdatePassword;
+  RecoverySignOutDelivery recoverySignOutDelivery =
+      RecoverySignOutDelivery.duringUpdate;
 
   final StreamController<AuthSessionEvent> events =
       StreamController<AuthSessionEvent>.broadcast(sync: true);
@@ -85,9 +108,38 @@ class TestAuthenticationRepository implements AuthenticationRepository {
   @override
   Future<void> sendPasswordResetEmail({required String email}) async {}
 
+  /// Mirrors `AuthenticationRepositoryImpl.updatePassword`: the password is
+  /// changed, then the temporary recovery session is ended by the provider,
+  /// which emits `signedOut`. This is not a user sign-out, so [signOut] and
+  /// [signOutCalls] are never involved. A refused update keeps the recovery
+  /// session so the user can retry.
   @override
   Future<void> updatePassword({required String newPassword}) async {
-    await signOut();
+    updatePasswordCalls++;
+    if (pendingUpdatePassword != null) {
+      await pendingUpdatePassword!.future;
+    }
+    if (updatePasswordError != null) {
+      throw updatePasswordError!;
+    }
+    events.add(AuthSessionEvent.userUpdated);
+    currentUser = null;
+    switch (recoverySignOutDelivery) {
+      case RecoverySignOutDelivery.duringUpdate:
+        _emitRecoverySignedOut();
+      case RecoverySignOutDelivery.afterUpdate:
+        unawaited(Future<void>.delayed(Duration.zero, _emitRecoverySignedOut));
+      case RecoverySignOutDelivery.none:
+        break;
+    }
+  }
+
+  void _emitRecoverySignedOut() {
+    if (events.isClosed) {
+      return;
+    }
+    recoverySignedOutEvents++;
+    events.add(AuthSessionEvent.signedOut);
   }
 
   @override

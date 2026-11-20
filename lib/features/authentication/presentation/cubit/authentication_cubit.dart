@@ -58,6 +58,16 @@ class AuthenticationCubit extends Cubit<AuthenticationState> {
   int _sessionRevision = 0;
   bool _signOutInProgress = false;
 
+  // A successful password update ends the temporary recovery session itself
+  // (the repository signs out so the user signs in again with the new
+  // password). Supabase may deliver that `signedOut` while [updatePassword] is
+  // still awaiting the use case or only after it returned. Exactly one such
+  // event is expected per successful update; it must not replace the
+  // `passwordResetSuccess` confirmation with `unauthenticated`.
+  bool _passwordUpdateInProgress = false;
+  bool _signedOutDuringPasswordUpdate = false;
+  bool _recoverySignOutExpected = false;
+
   void _onAuthSessionEvent(AuthSessionEvent event) {
     if (isClosed) {
       return;
@@ -98,6 +108,9 @@ class AuthenticationCubit extends Cubit<AuthenticationState> {
 
       case AuthSessionEvent.signedOut:
         _sessionRevision++;
+        if (_isPasswordRecoverySignOut()) {
+          break;
+        }
         // Session dropped out of band (expired on another device, etc.).
         emit(
           state.copyWith(
@@ -115,6 +128,26 @@ class AuthenticationCubit extends Cubit<AuthenticationState> {
         // No presentation change required.
         break;
     }
+  }
+
+  /// Whether a `signedOut` belongs to ending the password-recovery session.
+  ///
+  /// While an update is running the event is held back: [updatePassword]
+  /// decides from the outcome whether it was the expected recovery sign-out
+  /// (success) or a real session loss (failure, applied there). After a
+  /// success, exactly one late event is absorbed, and only while the
+  /// confirmation (which never carries a user) is still shown.
+  bool _isPasswordRecoverySignOut() {
+    if (_passwordUpdateInProgress) {
+      _signedOutDuringPasswordUpdate = true;
+      return true;
+    }
+    if (_recoverySignOutExpected &&
+        state.status == AuthenticationStatus.passwordResetSuccess) {
+      _recoverySignOutExpected = false;
+      return true;
+    }
+    return false;
   }
 
   Future<void> checkCurrentUser() async {
@@ -335,6 +368,14 @@ class AuthenticationCubit extends Cubit<AuthenticationState> {
       _emitFailure(AuthErrorCode.unexpected);
       return;
     }
+    // A repeated submit (e.g. the keyboard action while saving) must not start
+    // a second request or reset the sign-out tracking of the first one.
+    if (isClosed || _passwordUpdateInProgress) {
+      return;
+    }
+    _passwordUpdateInProgress = true;
+    _signedOutDuringPasswordUpdate = false;
+    _recoverySignOutExpected = false;
 
     emit(
       state.copyWith(
@@ -347,6 +388,13 @@ class AuthenticationCubit extends Cubit<AuthenticationState> {
     try {
       await useCase(newPassword: newPassword);
 
+      // The recovery sign-out has either already been absorbed during the
+      // update, or is still on its way and will be absorbed once.
+      _recoverySignOutExpected = !_signedOutDuringPasswordUpdate;
+      _passwordUpdateInProgress = false;
+      if (isClosed) {
+        return;
+      }
       emit(
         state.copyWith(
           status: AuthenticationStatus.passwordResetSuccess,
@@ -356,12 +404,19 @@ class AuthenticationCubit extends Cubit<AuthenticationState> {
         ),
       );
     } catch (error, stackTrace) {
+      _passwordUpdateInProgress = false;
       AppLogger.warning(
         'Password update failed.',
         error: error,
         stackTrace: stackTrace,
       );
-      _emitFailure(error);
+      if (isClosed) {
+        return;
+      }
+      // A refused update never ends the recovery session, so a signedOut seen
+      // meanwhile was a real session loss: apply it (drop the user) together
+      // with the error instead of ignoring it.
+      _emitFailure(error, clearUser: _signedOutDuringPasswordUpdate);
     }
   }
 
@@ -459,6 +514,9 @@ class AuthenticationCubit extends Cubit<AuthenticationState> {
   /// Clears transient error or success banners when switching between
   /// unauthenticated screens (e.g. Login ↔ Register ↔ Forgot Password).
   void clearFeedback() {
+    // Leaving the confirmation ends the recovery flow: any later signedOut is
+    // a normal session event again.
+    _recoverySignOutExpected = false;
     if (state.status == AuthenticationStatus.failure ||
         state.status == AuthenticationStatus.passwordResetEmailSent ||
         state.status == AuthenticationStatus.passwordResetSuccess ||
