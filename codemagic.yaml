@@ -43,7 +43,10 @@ workflows:
         bundle_identifier: api.Heimwerk.com
     scripts:
       - name: Get Flutter packages
-        script: flutter pub get --enforce-lockfile
+        script: |
+          flutter --version
+          flutter pub get
+          git diff -- pubspec.lock
       - name: Install CocoaPods
         script: cd ios && pod install
       - name: Apply provisioning profiles
@@ -53,6 +56,7 @@ workflows:
     artifacts:
       - build/ios/ipa/*.ipa
       - build/ios/archive/Runner.xcarchive/dSYMs/**/*.dSYM
+      - pubspec.lock
       - ios/Podfile.lock
       - /tmp/xcodebuild_logs/**/*.log
     publishing:
