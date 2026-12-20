@@ -70,3 +70,56 @@ workflows:
         auth: integration
         submit_to_testflight: false
         submit_to_app_store: false
+
+  ios-ipad-store-screenshots:
+    name: Heimwerk iPad Store Screenshots (Demo Only)
+    max_build_duration: 30
+    instance_type: mac_mini_m2
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Resolve Flutter packages
+        script: flutter pub get
+      - name: Boot 13-inch iPad simulator
+        script: |
+          xcrun simctl list devices available -j > /tmp/heimwerk-simulators.json
+          DEVICE_ID=$(python3 - <<'PY'
+          import json
+          data = json.load(open('/tmp/heimwerk-simulators.json'))
+          for runtime, devices in reversed(sorted(data['devices'].items())):
+              if 'iOS' not in runtime:
+                  continue
+              for device in devices:
+                  name = device['name']
+                  if device.get('isAvailable') and 'iPad Pro' in name and ('13-inch' in name or '12.9-inch' in name):
+                      print(device['udid'])
+                      raise SystemExit(0)
+          raise SystemExit('No suitable 13-inch iPad Pro simulator is available')
+          PY
+          )
+          echo "$DEVICE_ID" > /tmp/heimwerk-ipad-device
+          xcrun simctl boot "$DEVICE_ID" || true
+          xcrun simctl bootstatus "$DEVICE_ID" -b
+          xcrun simctl status_bar "$DEVICE_ID" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 --batteryState unplugged --batteryLevel 100
+      - name: Capture real Flutter screens on iPad
+        script: |
+          DEVICE_ID=$(cat /tmp/heimwerk-ipad-device)
+          flutter drive --driver=test_driver/store_ipad_driver.dart --target=integration_test/store_ipad_screenshot_test.dart -d "$DEVICE_ID"
+      - name: Validate screenshot dimensions
+        script: |
+          python3 - <<'PY'
+          import pathlib, struct
+          files = sorted(pathlib.Path('build/store-ipad').glob('*.png'))
+          assert len(files) >= 4, f'Expected at least 4 screenshots, got {len(files)}'
+          for file in files:
+              b = file.read_bytes()
+              assert b[:8] == b'\x89PNG\r\n\x1a\n', f'Not PNG: {file}'
+              w, h = struct.unpack('>II', b[16:24])
+              print(file.name, w, h)
+              assert (w,h) in {(2064,2752),(2048,2732)}, f'Unsupported dimensions: {w}x{h}'
+          PY
+    artifacts:
+      - build/store-ipad/*.png
+      - /tmp/xcodebuild_logs/**/*.log
