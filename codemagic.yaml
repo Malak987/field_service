@@ -27,3 +27,46 @@ workflows:
     artifacts:
       - build/ios/iphoneos/**/*.app
       - /tmp/xcodebuild_logs/**/*.log
+
+  ios-store-candidate:
+    name: Heimwerk iOS - App Store Candidate
+    max_build_duration: 120
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: samaha_apple_manager
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: api.Heimwerk.com
+    scripts:
+      - name: Get Flutter packages
+        script: |
+          flutter --version
+          flutter pub get
+          git diff -- pubspec.lock
+      - name: Prepare native dependency manager
+        script: |
+          if [ -f ios/Podfile ]; then
+            (cd ios && pod install)
+          else
+            echo "No Podfile: Flutter uses Swift Package Manager and manages any CocoaPods fallback during build."
+            grep -q FlutterGeneratedPluginSwiftPackage ios/Runner.xcodeproj/project.pbxproj
+          fi
+      - name: Apply provisioning profiles
+        script: xcode-project use-profiles
+      - name: Build signed IPA
+        script: flutter build ipa --release --export-options-plist="$HOME/export_options.plist"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - build/ios/archive/Runner.xcarchive/dSYMs/**/*.dSYM
+      - pubspec.lock
+      - ios/Podfile.lock
+      - /tmp/xcodebuild_logs/**/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
+        submit_to_app_store: false
