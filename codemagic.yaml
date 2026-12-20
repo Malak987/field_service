@@ -47,8 +47,14 @@ workflows:
           flutter --version
           flutter pub get
           git diff -- pubspec.lock
-      - name: Install CocoaPods
-        script: cd ios && pod install
+      - name: Prepare native dependency manager
+        script: |
+          if [ -f ios/Podfile ]; then
+            (cd ios && pod install)
+          else
+            echo "No Podfile: Flutter uses Swift Package Manager and manages any CocoaPods fallback during build."
+            grep -q FlutterGeneratedPluginSwiftPackage ios/Runner.xcodeproj/project.pbxproj
+          fi
       - name: Apply provisioning profiles
         script: xcode-project use-profiles
       - name: Build signed IPA
