@@ -87,6 +87,8 @@ dependencies:
   supabase_flutter: ^2.18.0
 
 dev_dependencies:
+  integration_test:
+    sdk: flutter
   flutter_test:
     sdk: flutter
   # Build-time icon generator only; not shipped in the app.
