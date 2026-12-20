@@ -1045,11 +1045,15 @@ class _FocusMeta extends StatelessWidget {
       children: <Widget>[
         Icon(icon, size: AppDimensions.iconSm, color: color),
         const SizedBox(width: AppSpacing.xxs),
-        Text(
-          text,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: context.textStyles.bodySmall?.copyWith(color: color),
+        // Flexible lets the declared ellipsis apply inside the Wrap's width
+        // (narrow phones / large accessibility text) instead of overflowing.
+        Flexible(
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.textStyles.bodySmall?.copyWith(color: color),
+          ),
         ),
       ],
     );

@@ -1,6 +1,7 @@
 import 'package:field_service/features/admin/presentation/pages/admin_home_page.dart';
 import 'package:field_service/features/jobs/domain/entities/job.dart';
 import 'package:field_service/features/jobs/domain/entities/job_status.dart';
+import 'package:field_service/features/jobs/presentation/widgets/jobs_list_item.dart';
 import 'package:field_service/features/technician/presentation/pages/technician_home_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -104,9 +105,13 @@ void main() {
 
       // No tile may claim a figure when nothing loaded.
       expect(find.byKey(const Key('overview_total')), findsNothing);
-      // ...and the screen says so, with a way out.
-      expect(find.byKey(const Key('overview_retry')), findsOneWidget);
-      expect(find.byKey(const Key('recent_jobs_retry')), findsOneWidget);
+      expect(find.byKey(const Key('overview_assigned')), findsNothing);
+      expect(find.byKey(const Key('recent_jobs_empty')), findsNothing);
+      // ...and the screen says so, with a way out. The redesigned dashboard
+      // reports one failed request ONCE (a single failure frame replaces the
+      // former separate overview/recent-jobs retries), so exactly one retry.
+      expect(find.text('Overview unavailable'), findsOneWidget);
+      expect(find.widgetWithText(OutlinedButton, 'Retry'), findsOneWidget);
     });
   });
 
@@ -130,8 +135,8 @@ void main() {
 
       // Tree order is visual order here: the rows are siblings in one Column.
       final List<String> shown = tester
-          .widgetList<ListTile>(find.byType(ListTile))
-          .map((ListTile t) => (t.key as ValueKey<String>?)?.value ?? '')
+          .widgetList<JobsListItem>(find.byType(JobsListItem))
+          .map((JobsListItem t) => (t.key as ValueKey<String>?)?.value ?? '')
           .where((String v) => v.startsWith('recent_job_'))
           .toList();
 

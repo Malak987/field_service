@@ -783,8 +783,11 @@ class _TechnicianSelectionField extends StatelessWidget {
               DropdownMenuItem<String>(
                 value: employee.id,
                 child: Text(
+                  // A nameless row already falls back to its code in
+                  // displayName; never render "TECH-007 · TECH-007".
                   employee.employeeCode == null ||
-                          employee.employeeCode!.trim().isEmpty
+                          employee.employeeCode!.trim().isEmpty ||
+                          employee.name.trim().isEmpty
                       ? employee.displayName
                       : '${employee.displayName} · ${employee.employeeCode}',
                   overflow: TextOverflow.ellipsis,

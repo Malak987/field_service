@@ -95,8 +95,22 @@ void main() {
       tester.element(find.byType(JobsPage)),
     ).colorScheme.surface;
 
+    // The redesigned card owns its Material: resolve the surface that hosts
+    // the card's InkWell (the Material its splash actually paints on).
+    // `.first` is the card-wide InkWell (outermost in tree order); inner
+    // affordances may add their own.
+    final Element ink = tester.element(
+      find
+          .descendant(
+            of: find.byKey(const ValueKey<String>('job_card_one')),
+            matching: find.byType(InkWell),
+          )
+          .first,
+    );
+    final Material? host = ink.findAncestorWidgetOfExactType<Material>();
+    expect(host, isNotNull, reason: 'the job card can show no ink at all');
     expect(
-      inkSurfaceOf(tester, const ValueKey<String>('job_card_one')),
+      host!.color,
       surface,
       reason: 'a job row must paint its ink on the white panel, not the canvas',
     );

@@ -215,6 +215,9 @@ void main() {
     // repository construction never needs a Supabase client.
     await sl.unregister<JobFilesRemoteDataSource>();
     sl.registerSingleton<JobFilesRemoteDataSource>(_UnusedFilesRemote());
+    // The technician has already loaded these jobs from the server (which
+    // registers their local retention) — see recordServerLoadedJobs.
+    await app.recordServerLoadedJobs(jobs.keys);
     return remote;
   }
 

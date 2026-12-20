@@ -21,7 +21,7 @@ import 'package:field_service/features/jobs/presentation/pages/jobs_page.dart';
 import 'package:field_service/features/jobs/presentation/services/photo_picker.dart';
 import 'package:field_service/features/jobs/presentation/utils/jobs_date_format.dart';
 import 'package:field_service/features/jobs/presentation/widgets/before_photo_tile.dart';
-import 'package:field_service/features/jobs/presentation/widgets/jobs_list_item.dart';
+import 'package:field_service/features/jobs/presentation/widgets/jobs_list_card.dart';
 import 'package:field_service/features/technician/presentation/pages/technician_home_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -226,7 +226,7 @@ void main() {
     await tester.tap(find.byKey(const Key('nav_jobs')));
     await tester.pumpAndSettle();
     expect(find.byType(JobsPage), findsOneWidget);
-    expect(find.byType(JobsListItem), findsNWidgets(2));
+    expect(find.byType(JobsListCard), findsNWidgets(2));
 
     await tester.tap(find.text('#101'));
     await tester.pumpAndSettle();
@@ -236,7 +236,7 @@ void main() {
     await tester.pumpAndSettle();
     // Exactly one list page again — no duplicate cubit/page on return.
     expect(find.byType(JobsPage), findsOneWidget);
-    expect(find.byType(JobsListItem), findsNWidgets(2));
+    expect(find.byType(JobsListCard), findsNWidgets(2));
   });
 
   // Repeated taps of a navigation item must not stack duplicate pages.

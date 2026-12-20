@@ -19,7 +19,7 @@ import 'package:field_service/features/jobs/presentation/utils/jobs_date_format.
 import 'package:field_service/features/jobs/presentation/widgets/before_photo_tile.dart';
 import 'package:field_service/features/jobs/presentation/widgets/job_start_button.dart';
 import 'package:field_service/features/jobs/presentation/widgets/jobs_error_state.dart';
-import 'package:field_service/features/jobs/presentation/widgets/jobs_list_item.dart';
+import 'package:field_service/features/jobs/presentation/widgets/jobs_list_card.dart';
 import 'package:field_service/features/technician/presentation/pages/technician_home_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -210,7 +210,7 @@ void main() {
     await app.pump(tester);
     await tester.tap(find.text('View Jobs'));
     await tester.pumpAndSettle();
-    expect(find.byType(JobsListItem), findsNWidgets(2));
+    expect(find.byType(JobsListCard), findsNWidgets(2));
 
     await tester.tap(find.text('#101'));
     await tester.pumpAndSettle();
@@ -222,7 +222,7 @@ void main() {
     // Exactly one list page, both rows intact — no duplicate cubit/page.
     expect(find.byType(JobsPage), findsOneWidget);
     expect(find.byType(JobDetailsPage), findsNothing);
-    expect(find.byType(JobsListItem), findsNWidgets(2));
+    expect(find.byType(JobsListCard), findsNWidgets(2));
 
     // The list stays usable: the second job opens as well.
     await tester.tap(find.text('#102'));

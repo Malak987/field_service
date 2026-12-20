@@ -268,7 +268,10 @@ class _ProfilePanel extends StatelessWidget {
                 ),
               ],
             ),
-            if (realName.isNotEmpty || email.isNotEmpty) ...<Widget>[
+            // Without a real name the header already shows the email (see
+            // [_displayName]); repeating it in a detail row would show the
+            // same address twice, so the detail rows need a real name.
+            if (realName.isNotEmpty) ...<Widget>[
               const SizedBox(height: AppSpacing.lg),
               Divider(height: 1, color: context.colors.outlineVariant),
               const SizedBox(height: AppSpacing.lg),

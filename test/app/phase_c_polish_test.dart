@@ -7,7 +7,7 @@ import 'package:field_service/features/jobs/domain/entities/job.dart';
 import 'package:field_service/features/jobs/domain/entities/job_status.dart';
 import 'package:field_service/features/jobs/presentation/pages/jobs_page.dart';
 import 'package:field_service/features/technician/presentation/pages/technician_home_page.dart';
-import 'package:field_service/features/jobs/presentation/widgets/jobs_list_item.dart';
+import 'package:field_service/features/jobs/presentation/widgets/jobs_list_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -161,7 +161,7 @@ void main() {
 
     expect(find.text('Next: Start Job'), findsOneWidget);
     expect(find.text('Next: Continue Job'), findsOneWidget);
-    expect(find.byType(JobsListItem), findsNWidgets(2));
+    expect(find.byType(JobsListCard), findsNWidgets(2));
   });
 
   testWidgets('admin job cards never show the next-action caption', (

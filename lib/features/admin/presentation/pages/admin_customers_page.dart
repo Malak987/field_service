@@ -10,7 +10,6 @@ import 'package:field_service/core/widgets/app_page_body.dart';
 import 'package:field_service/core/widgets/app_standard_page_header.dart';
 import 'package:field_service/core/widgets/app_status_badge.dart';
 import 'package:field_service/features/admin/domain/entities/admin_account_status.dart';
-import 'package:field_service/features/admin/domain/entities/admin_failure.dart';
 import 'package:field_service/features/admin/domain/entities/managed_customer.dart';
 import 'package:field_service/features/admin/presentation/cubit/admin_customers_cubit.dart';
 import 'package:field_service/features/admin/presentation/utils/admin_management_labels.dart';
@@ -371,9 +370,11 @@ class _CustomerCard extends StatelessWidget {
           }
         : adminFailureMessage(l10n, failure);
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    // Replace, don't queue: after "blocked" then "unblocked" the admin must
+    // see the latest result immediately, not the stale previous message.
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override

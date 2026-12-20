@@ -94,6 +94,10 @@ class JobsListItem extends StatelessWidget {
         status == JobStatus.completed || status == JobStatus.cancelled;
     final bool showTechnician =
         showAssignedTechnician && technicianName.isNotEmpty && !isClosed;
+    // An open job with nobody on it is something an admin must act on, so it
+    // says "Unassigned" instead of silently leaving the slot blank.
+    final bool showUnassigned =
+        showAssignedTechnician && technicianName.isEmpty && !isClosed;
 
     // Field names live in the semantics tree; on screen the icon carries them.
     // Repeating "Assigned Technician:" on every row of a long list is noise.
@@ -104,6 +108,8 @@ class JobsListItem extends StatelessWidget {
       mapper.statusLabel(job.status),
       if (showTechnician)
         '${l10n.assignedTechnicianLabel}: $technicianName',
+      if (showUnassigned)
+        '${l10n.assignedTechnicianLabel}: ${l10n.unassignedLabel}',
       if (job.assignedAt != null)
         '${l10n.assignedDateLabel}: ${formatJobDate(job.assignedAt!, context)}',
       if (isClosed && job.completedAt != null)
@@ -186,6 +192,11 @@ class JobsListItem extends StatelessWidget {
                         icon: Icons.person_outline_rounded,
                         text: technicianName,
                       ),
+                    if (showUnassigned)
+                      _Meta(
+                        icon: Icons.person_off_outlined,
+                        text: l10n.unassignedLabel,
+                      ),
                     if (job.assignedAt != null)
                       _Meta(
                         icon: Icons.event_outlined,
@@ -258,11 +269,16 @@ class _Meta extends StatelessWidget {
       children: <Widget>[
         Icon(icon, size: AppDimensions.iconSm, color: color),
         const SizedBox(width: AppSpacing.xxs),
-        Text(
-          text,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: context.textStyles.bodySmall?.copyWith(color: color),
+        // Flexible lets long values (German labels, long technician names on
+        // 360px phones) ellipsize within the Wrap's line width instead of
+        // overflowing the row.
+        Flexible(
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.textStyles.bodySmall?.copyWith(color: color),
+          ),
         ),
       ],
     );

@@ -249,6 +249,8 @@ void main() {
     app.router.go(AppRoutes.jobs);
     await tester.pumpAndSettle();
     expect(find.byType(JobsPage), findsOneWidget);
+    await tester.ensureVisible(find.text('#101'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('#101'));
     await tester.pumpAndSettle();
     expect(find.byType(JobDetailsPage), findsOneWidget);

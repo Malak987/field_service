@@ -4,7 +4,6 @@ import 'package:field_service/core/extensions/build_context_extensions.dart';
 import 'package:field_service/core/localization/app_localizations.dart';
 import 'package:field_service/core/theme/app_colors.dart';
 import 'package:field_service/core/theme/app_dimensions.dart';
-import 'package:field_service/core/theme/app_radius.dart';
 import 'package:field_service/core/theme/app_spacing.dart';
 import 'package:field_service/core/widgets/app_bottom_nav.dart';
 import 'package:field_service/core/widgets/app_page_body.dart';
@@ -195,99 +194,110 @@ class _JobsPageViewState extends State<_JobsPageView> {
               builder: (BuildContext context, BoxConstraints constraints) {
                 final double width = constraints.maxWidth;
 
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                Padding(
-                  padding: AppPageGutter.withVertical(
-                    width,
-                    top: AppSpacing.xl,
-                    bottom: AppSpacing.md,
-                  ),
-                  child: _JobsHeader(
-                    title: widget.isAdmin ? l10n.jobsTitle : l10n.myJobsTitle,
-                    subtitle: l10n.searchJobsHint,
-                    countLabel: hasSnapshot
-                        ? l10n.jobsCountLabel(jobs.length)
-                        : null,
-                  ),
-                ),
-                if (showControls)
-                  Padding(
-                    padding: AppPageGutter.withVertical(
-                      width,
-                      top: AppSpacing.xs,
-                      bottom: AppSpacing.md,
+                // Header, controls and results share ONE scroll view. With the
+                // controls pinned above an Expanded list, a 360x800 phone with
+                // an active filter left the results ~14px tall, and an open
+                // keyboard overflowed the page. Scrolling them together keeps
+                // the exact same widgets, spacing and styling.
+                return RefreshIndicator(
+                  onRefresh: cubit.loadJobs,
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: EdgeInsetsDirectional.only(
+                      bottom: widget.isAdmin ? 104 : AppSpacing.xxl,
                     ),
-                    child: _JobsListControls(
-                      searchController: _searchController,
-                      searchText: _searchController.text,
-                      statusFilter: _statusFilter,
-                      categoryFilter: _categoryFilter,
-                      availableStatuses: _uniqueStatuses(jobs),
-                      isFiltered: _hasActiveFilters,
-                      onSearchChanged: (_) => setState(() {}),
-                      onStatusChanged: (String value) =>
-                          setState(() => _statusFilter = value),
-                      onCategoryChanged: (String value) =>
-                          setState(() => _categoryFilter = value),
-                      onClear: _clearFilters,
-                    ),
-                  ),
-                Expanded(
-                  child: RefreshIndicator(
-                    onRefresh: cubit.loadJobs,
-                    child: ListView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: AppPageGutter.withVertical(
-                        width,
-                        top: AppSpacing.md,
-                        bottom: widget.isAdmin ? 104 : AppSpacing.xxl,
+                    children: <Widget>[
+                      Padding(
+                        padding: AppPageGutter.withVertical(
+                          width,
+                          top: AppSpacing.xl,
+                          bottom: AppSpacing.md,
+                        ),
+                        child: _JobsHeader(
+                          title: widget.isAdmin
+                              ? l10n.jobsTitle
+                              : l10n.myJobsTitle,
+                          subtitle: l10n.searchJobsHint,
+                          countLabel: hasSnapshot
+                              ? l10n.jobsCountLabel(jobs.length)
+                              : null,
+                        ),
                       ),
-                      children: <Widget>[
-                        if (hasSnapshot && showControls) ...<Widget>[
-                          _JobsSummary(jobs: visibleJobs),
-                          const SizedBox(height: AppSpacing.lg),
-                        ],
-                        switch (state.status) {
-                          JobsStatus.initial || JobsStatus.loading =>
-                            AppSurfacePanel(
-                              divideRows: false,
-                              children: <Widget>[
-                                AppLoadingStateView(
-                                  label: l10n.jobsLoadingLabel,
-                                ),
-                              ],
-                            ),
-                          JobsStatus.failure => AppSurfacePanel(
-                            divideRows: false,
-                            children: <Widget>[
-                              AppErrorStateView(
-                                title: l10n.jobsErrorTitle,
-                                message: l10n.jobsErrorSubtitle,
-                                retryLabel: l10n.tryAgainButton,
-                                onRetry: cubit.loadJobs,
-                              ),
+                      if (showControls)
+                        Padding(
+                          padding: AppPageGutter.withVertical(
+                            width,
+                            top: AppSpacing.xs,
+                            bottom: AppSpacing.md,
+                          ),
+                          child: _JobsListControls(
+                            searchController: _searchController,
+                            searchText: _searchController.text,
+                            statusFilter: _statusFilter,
+                            categoryFilter: _categoryFilter,
+                            availableStatuses: _uniqueStatuses(jobs),
+                            isFiltered: _hasActiveFilters,
+                            onSearchChanged: (_) => setState(() {}),
+                            onStatusChanged: (String value) =>
+                                setState(() => _statusFilter = value),
+                            onCategoryChanged: (String value) =>
+                                setState(() => _categoryFilter = value),
+                            onClear: _clearFilters,
+                          ),
+                        ),
+                      Padding(
+                        padding: AppPageGutter.withVertical(
+                          width,
+                          top: AppSpacing.md,
+                          bottom: 0,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            if (hasSnapshot && showControls) ...<Widget>[
+                              _JobsSummary(jobs: visibleJobs),
+                              const SizedBox(height: AppSpacing.lg),
                             ],
-                          ),
-                          JobsStatus.success when jobs.isEmpty =>
-                            const _JobsEmptyPanel(),
-                          JobsStatus.success when visibleJobs.isEmpty =>
-                            _NoMatchingJobs(onClear: _clearFilters),
-                          JobsStatus.success => _JobsListGrid(
-                            jobs: visibleJobs,
-                            isAdmin: widget.isAdmin,
-                            onTap: (Job job) => context.goNamed(
-                              'jobDetails',
-                              pathParameters: <String, String>{'id': job.id},
-                            ),
-                          ),
-                        },
-                      ],
-                    ),
+                            switch (state.status) {
+                              JobsStatus.initial || JobsStatus.loading =>
+                                AppSurfacePanel(
+                                  divideRows: false,
+                                  children: <Widget>[
+                                    AppLoadingStateView(
+                                      label: l10n.jobsLoadingLabel,
+                                    ),
+                                  ],
+                                ),
+                              JobsStatus.failure => AppSurfacePanel(
+                                divideRows: false,
+                                children: <Widget>[
+                                  AppErrorStateView(
+                                    title: l10n.jobsErrorTitle,
+                                    message: l10n.jobsErrorSubtitle,
+                                    retryLabel: l10n.tryAgainButton,
+                                    onRetry: cubit.loadJobs,
+                                  ),
+                                ],
+                              ),
+                              JobsStatus.success when jobs.isEmpty =>
+                                const _JobsEmptyPanel(),
+                              JobsStatus.success when visibleJobs.isEmpty =>
+                                _NoMatchingJobs(onClear: _clearFilters),
+                              JobsStatus.success => _JobsListGrid(
+                                jobs: visibleJobs,
+                                isAdmin: widget.isAdmin,
+                                onTap: (Job job) => context.goNamed(
+                                  'jobDetails',
+                                  pathParameters: <String, String>{'id': job.id},
+                                ),
+                              ),
+                            },
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-                  ],
                 );
               },
             ),

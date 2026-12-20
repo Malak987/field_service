@@ -44,6 +44,9 @@ void main() {
     expect(find.text('No customers'), findsOneWidget);
 
     repository.emitError(StateError('stream read failed'));
+    // Bloc delivers the failure state one microtask later; the second frame
+    // renders it (same two-frame pattern as the retry step below).
+    await tester.pump();
     await tester.pump();
     expect(find.text('Customers could not be loaded'), findsOneWidget);
     expect(find.text('Try Again'), findsOneWidget);
@@ -52,6 +55,11 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    // The retry cancels the failed subscription and re-listens once that
+    // cancel completes (real async). A Drift watch stream re-emits its current
+    // snapshot to a new listener; this broadcast fake does not, so wait for the
+    // re-subscription before emitting instead of dropping the event.
+    await tester.runAsync(repository.untilListened);
     repository.emitCustomers(const <Customer>[]);
     await tester.pumpAndSettle();
     expect(find.text('No customers'), findsOneWidget);
@@ -143,6 +151,13 @@ class _CustomersRepositoryFake implements CustomersRepository {
   void emitCustomers(List<Customer> customers) => _customers.add(customers);
 
   void emitError(Object error) => _customers.addError(error);
+
+  /// Completes once a listener is attached to the customers stream.
+  Future<void> untilListened() async {
+    while (!_customers.hasListener) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+  }
 
   Future<void> dispose() => _customers.close();
 

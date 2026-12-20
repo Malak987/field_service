@@ -905,80 +905,87 @@ class _AdminCategoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // One announcement for the whole card (same pattern as the technician's
+    // DashboardCategoryCard): the visible title/count texts are excluded so a
+    // screen reader does not read them a second time after the label.
     return Semantics(
       button: true,
+      container: true,
       label: '$title, $countLabel',
-      child: Material(
-        color: context.colors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: AppRadius.card,
-          side: BorderSide(color: context.colors.outlineVariant),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 160),
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Row(
-                    children: <Widget>[
-                      Container(
-                        width: AppDimensions.iconXl,
-                        height: AppDimensions.iconXl,
-                        decoration: BoxDecoration(
-                          color: wash,
-                          borderRadius: AppRadius.banner,
-                        ),
-                        alignment: Alignment.center,
-                        child: Icon(
-                          icon,
-                          size: AppDimensions.iconLg,
-                          color: accent,
-                        ),
-                      ),
-                      const Spacer(),
-                      Icon(
-                        Icons.arrow_forward_rounded,
-                        size: AppDimensions.iconMd,
-                        color: accent,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.xl),
-                  Text(
-                    title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.textStyles.titleMedium,
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Row(
-                    children: <Widget>[
-                      Text(
-                        '$count',
-                        style: context.textStyles.titleLarge?.copyWith(
-                          color: accent,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.xs),
-                      Expanded(
-                        child: Text(
-                          countLabel,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.textStyles.bodySmall?.copyWith(
-                            color: context.colors.onSurfaceVariant,
+      onTap: onTap,
+      child: ExcludeSemantics(
+        child: Material(
+          color: context.colors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: AppRadius.card,
+            side: BorderSide(color: context.colors.outlineVariant),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 160),
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Row(
+                      children: <Widget>[
+                        Container(
+                          width: AppDimensions.iconXl,
+                          height: AppDimensions.iconXl,
+                          decoration: BoxDecoration(
+                            color: wash,
+                            borderRadius: AppRadius.banner,
+                          ),
+                          alignment: Alignment.center,
+                          child: Icon(
+                            icon,
+                            size: AppDimensions.iconLg,
+                            color: accent,
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                ],
+                        const Spacer(),
+                        Icon(
+                          Icons.arrow_forward_rounded,
+                          size: AppDimensions.iconMd,
+                          color: accent,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.xl),
+                    Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.textStyles.titleMedium,
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Row(
+                      children: <Widget>[
+                        Text(
+                          '$count',
+                          style: context.textStyles.titleLarge?.copyWith(
+                            color: accent,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.xs),
+                        Expanded(
+                          child: Text(
+                            countLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.textStyles.bodySmall?.copyWith(
+                              color: context.colors.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

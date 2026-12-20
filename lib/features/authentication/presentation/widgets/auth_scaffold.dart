@@ -52,10 +52,14 @@ class AuthScaffold extends StatelessWidget {
                     end: AppSpacing.md,
                     top: AppSpacing.xs,
                   ),
-                  child: SizedBox(
+                  child: ConstrainedBox(
                     // A real touch target for both the back action and the
-                    // language control, instead of a bare icon row.
-                    height: AppDimensions.minTapTarget,
+                    // language control, instead of a bare icon row. A
+                    // minimum, not a fixed height: at large font sizes the
+                    // language labels need more room and must not be clipped.
+                    constraints: const BoxConstraints(
+                      minHeight: AppDimensions.minTapTarget,
+                    ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: <Widget>[
@@ -72,7 +76,11 @@ class AuthScaffold extends StatelessWidget {
                           const SizedBox(
                             width: AppDimensions.buttonHeightCompact,
                           ),
-                        if (showLanguageSwitcher) const LanguageSwitcher(),
+                        // Flexible: on small phones at large font sizes the
+                        // switcher gets the remaining width and scales down
+                        // to fit instead of overflowing the row.
+                        if (showLanguageSwitcher)
+                          const Flexible(child: LanguageSwitcher()),
                       ],
                     ),
                   ),

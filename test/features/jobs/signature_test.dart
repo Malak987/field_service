@@ -78,6 +78,9 @@ void main() {
 
   /// Draws a stroke inside the signature pad.
   Future<void> drawSignature(WidgetTester tester) async {
+    // The redesigned Job Details page is taller than the test surface.
+    await tester.ensureVisible(find.byType(SignaturePad));
+    await tester.pumpAndSettle();
     final Offset center = tester.getCenter(find.byType(SignaturePad));
     final TestGesture gesture = await tester.startGesture(center);
     await gesture.moveBy(const Offset(60, 24));
@@ -94,6 +97,8 @@ void main() {
   /// cubit round-trip complete (FakeAsync pumping alone would never resolve
   /// the image future).
   Future<void> tapSave(WidgetTester tester) async {
+    await tester.ensureVisible(find.byKey(const Key('save_signature_button')));
+    await tester.pumpAndSettle();
     await tester.runAsync(() async {
       await tester.tap(find.byKey(const Key('save_signature_button')));
       for (int i = 0; i < 40; i++) {
@@ -171,6 +176,7 @@ void main() {
     await openFirstJobDetails(tester);
 
     await tester.ensureVisible(find.byKey(const Key('save_signature_button')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('save_signature_button')));
     await tester.pumpAndSettle();
 
@@ -195,6 +201,7 @@ void main() {
     await drawSignature(tester);
     expect(find.text('Customer signs here'), findsNothing);
 
+    await tester.ensureVisible(find.byKey(const Key('clear_signature_button')));
     await tester.tap(find.byKey(const Key('clear_signature_button')));
     await tester.pump();
     // Cleared: the placeholder hint returns, save refuses again.

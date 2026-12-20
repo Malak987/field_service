@@ -1,4 +1,4 @@
-package com.example.field_service
+package com.heimwerk.api
 
 import io.flutter.embedding.android.FlutterActivity
 

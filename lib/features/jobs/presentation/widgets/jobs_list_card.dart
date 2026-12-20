@@ -191,11 +191,20 @@ class JobsListCard extends StatelessWidget {
     );
   }
 
-  String? _nextAction(AppLocalizations l10n) => switch (job.status.value) {
-    JobStatus.assigned => l10n.startJobButton,
-    JobStatus.started || JobStatus.inProgress => l10n.continueJobButton,
-    _ => null,
-  };
+  /// The technician's next step, derived only from the job status. Admins
+  /// never execute jobs (the backend rejects an admin Start Job), so they get
+  /// no next-action caption — the same rule the list row applied before the
+  /// card redesign (`showNextAction: !isAdmin`).
+  String? _nextAction(AppLocalizations l10n) {
+    if (isAdmin) {
+      return null;
+    }
+    return switch (job.status.value) {
+      JobStatus.assigned => l10n.startJobButton,
+      JobStatus.started || JobStatus.inProgress => l10n.continueJobButton,
+      _ => null,
+    };
+  }
 }
 
 class _JobCardMeta extends StatelessWidget {
@@ -213,11 +222,16 @@ class _JobCardMeta extends StatelessWidget {
       children: <Widget>[
         Icon(icon, size: AppDimensions.iconSm, color: color),
         const SizedBox(width: AppSpacing.xxs),
-        Text(
-          text,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: context.textStyles.bodySmall?.copyWith(color: color),
+        // Flexible lets long values (German labels, long technician names on
+        // 360px phones) ellipsize within the Wrap's line width instead of
+        // overflowing the row.
+        Flexible(
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.textStyles.bodySmall?.copyWith(color: color),
+          ),
         ),
       ],
     );

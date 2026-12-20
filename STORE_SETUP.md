@@ -11,7 +11,7 @@
 - Flutter app version from `pubspec.yaml`: `1.0.0+1`.
 - Android display name: `Heimwerk`.
 - iOS display name and bundle name: `Heimwerk`.
-- Android namespace and application ID: `com.example.field_service`.
+- Android namespace and application ID: `com.heimwerk.api` (MainActivity package `com.heimwerk.api`; Dart package stays `field_service`).
 - iOS Runner bundle identifier: `com.example.fieldService`.
 - iOS deployment target: `15.0`.
 - Android `minSdk`, `compileSdk`, and `targetSdk` are delegated to Flutter. Static inspection of the configured Flutter SDK's Gradle extension reports defaults 24/36/36; no build was run, so this is source-level configuration, not a verified APK/AAB manifest.
@@ -239,7 +239,7 @@ Do not replace the blanks with guesses. Keep production URLs, contacts, and lega
 
 ### Store identity and contacts
 
-- [ ] Confirm whether the current Android application ID should remain `com.example.field_service`: `____________________________`
+- [ ] Confirm the Google Play Console package name is exactly `com.heimwerk.api` (cannot be changed after the first upload): `____________________________`
 - [ ] Confirm whether the current iOS bundle ID should remain `com.example.fieldService`: `____________________________`
 - [ ] Confirm public app name: `____________________________`
 - [ ] Confirm legal controller/developer identity and status: `____________________________`

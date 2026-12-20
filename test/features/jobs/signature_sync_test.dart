@@ -353,6 +353,9 @@ void main() {
     );
     await sl.unregister<JobFilesRemoteDataSource>();
     sl.registerSingleton<JobFilesRemoteDataSource>(remote);
+    // The technician has already loaded these jobs from the server (which
+    // registers their local retention) — see recordServerLoadedJobs.
+    await app.recordServerLoadedJobs(jobs.keys);
     return remote;
   }
 
@@ -621,7 +624,7 @@ void main() {
 
     await waitUntil(() async => await sl<SyncQueue>().failedCount() == 1);
 
-    expect(remote.uploadCalls, 1); // storage policy refused the object…
+    expect(remote.uploadCalls, 0); // authorization preflight refused, no bytes…
     expect(remote.objects, isEmpty);
     expect(remote.registerCalls, 0); // …RPC never reached
     expect(remote.files, isEmpty);
@@ -691,8 +694,8 @@ void main() {
     final SyncOperation pending = (await sl<SyncQueue>().nextPending())!;
     await expectLater(() => handler.push(pending), throwsStateError);
 
-    expect(remote.uploadCalls, 1); // attempted…
-    expect(remote.registerCalls, 0); // …refused before registration
+    expect(remote.uploadCalls, 0); // refused by the preflight, no bytes sent…
+    expect(remote.registerCalls, 0); // …and never registered
     expect(remote.files, isEmpty);
     expect(remote.events, isEmpty);
   });

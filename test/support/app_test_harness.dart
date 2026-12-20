@@ -16,6 +16,7 @@ import 'package:field_service/features/admin/domain/entities/managed_customer.da
 import 'package:field_service/features/admin/domain/entities/managed_employee.dart';
 import 'package:field_service/features/admin/domain/repositories/admin_repository.dart';
 import 'package:field_service/features/authentication/domain/entities/app_user.dart';
+import 'package:field_service/features/authentication/presentation/cubit/authentication_cubit.dart';
 import 'package:field_service/features/authentication/domain/repositories/authentication_repository.dart';
 import 'package:field_service/features/customers/data/datasources/customers_remote_data_source.dart';
 import 'package:field_service/features/customers/data/models/customer_model.dart';
@@ -39,6 +40,8 @@ import 'test_photos.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:field_service/core/sync/sync_queue.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'test_authentication_repository.dart';
 
@@ -137,6 +140,24 @@ class AppTestHarness {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     await configureDependencies();
 
+    // Tests never initialize Supabase, so DI would lazily build the debug-only
+    // placeholder client the first time something asks for it (e.g. the sync
+    // queue resolving the current user) — inside the test's fake-async zone,
+    // where GoTrue's 10s auto-refresh timer is then left pending. Register an
+    // inert client instead: same placeholder endpoint, no background timer.
+    // Remote calls stay faked; this client is never used for network I/O.
+    await sl.unregister<SupabaseClient>();
+    sl.registerSingleton<SupabaseClient>(
+      SupabaseClient(
+        'https://placeholder.supabase.co',
+        'placeholder-key',
+        authOptions: const AuthClientOptions(autoRefreshToken: false),
+      ),
+      // No dispose callback: SupabaseClient.dispose() awaits real-time work
+      // that never completes inside a widget test's fake-async zone, and this
+      // inert client owns no timers or connections that would need closing.
+    );
+
     // The product default is German. These suites assert English copy, so the
     // language is pinned here rather than inherited from whatever the
     // production default happens to be — otherwise changing the default would
@@ -202,10 +223,18 @@ class AppTestHarness {
       ),
     );
 
-    if (withCustomers || withJobsSync) {
-      database = AppDatabase(NativeDatabase.memory());
-      await sl.unregister<AppDatabase>();
-      sl.registerSingleton<AppDatabase>(database!, dispose: (db) => db.close());
+    // Every harness run gets an in-memory Drift database. Production opens
+    // the on-disk file through drift_flutter/path_provider, which has no
+    // platform implementation under `flutter test` (MissingPluginException);
+    // screens such as Job Details reach the database (sync status, local file
+    // retention) even when a suite does not opt into the customers/jobs sync
+    // stack below.
+    database = AppDatabase(NativeDatabase.memory());
+    await sl.unregister<AppDatabase>();
+    sl.registerSingleton<AppDatabase>(database!, dispose: (db) => db.close());
+
+    _offlineStack = withCustomers || withJobsSync;
+    if (_offlineStack) {
       await sl.unregister<NetworkInfo>();
       sl.registerSingleton<NetworkInfo>(
         jobsOnline ? _OnlineNetworkInfo() : _OfflineNetworkInfo(),
@@ -220,10 +249,27 @@ class AppTestHarness {
     }
 
     router = AppRouter(initialLocation: initialLocation).router;
+    _initialLocation = initialLocation;
     _configured = true;
   }
 
+  String _initialLocation = AppRoutes.root;
+
+  /// Whether this run started the real customers/jobs sync stack (and so owns
+  /// a SyncManager/ConnectivityService that must be disposed).
+  bool _offlineStack = false;
+
   Future<void> pump(WidgetTester tester) async {
+    // Production always cold-starts at `/` and the router guard (correctly)
+    // refuses every protected route until the session has been restored.
+    // A test that opens the app directly at a protected location models an
+    // already signed-in user, so the simulated session is restored through
+    // the REAL shared cubit before the router evaluates its first redirect.
+    // Logged-out tests (no user) still exercise the guard unchanged.
+    if (authentication.currentUser != null &&
+        _initialLocation != AppRoutes.root) {
+      await sl<AuthenticationCubit>().checkCurrentUser();
+    }
     await tester.pumpWidget(FieldServiceApp(router: router));
     await tester.pumpAndSettle();
   }
@@ -325,6 +371,22 @@ class AppTestHarness {
   int get unavailableCustomerIdCalls =>
       _fakeAdmin?.unavailableCustomerIdCalls ?? 0;
 
+  /// Registers [jobIds] as jobs the app has already loaded from the server.
+  ///
+  /// In the app a technician only acts on a job after the jobs list / details
+  /// fetch, and that fetch is what records the job's `local_job_retention`
+  /// row (`SyncQueue.recordRemoteJobs`). The sync queue only drains job
+  /// operations whose retention row is active, so sync suites that call the
+  /// repository directly must perform the same registration first. Uses the
+  /// current time as the server creation time so the one-year retention
+  /// window can never expire under a fixed test date.
+  Future<void> recordServerLoadedJobs(Iterable<String> jobIds) {
+    final DateTime createdAt = DateTime.now().toUtc();
+    return sl<SyncQueue>().recordRemoteJobs(
+      jobIds.map((String id) => MapEntry<String, DateTime>(id, createdAt)),
+    );
+  }
+
   Future<void> dispose() async {
     if (!_configured) {
       await authentication.dispose();
@@ -332,7 +394,7 @@ class AppTestHarness {
     }
     router.dispose();
     _fakeJobs?.dispose();
-    if (database != null) {
+    if (_offlineStack) {
       await sl<SyncManager>().dispose();
       await sl<ConnectivityService>().dispose();
     }

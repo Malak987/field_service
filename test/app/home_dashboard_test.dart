@@ -204,6 +204,7 @@ void main() {
         _job(id: 'layout-home', number: 302, jobType: 'home_renovation'),
       ],
     );
+    await app.pump(tester);
     for (final double width in <double>[360, 390]) {
       await tester.binding.setSurfaceSize(Size(width, 800));
       await tester.pumpAndSettle();
@@ -233,6 +234,7 @@ void main() {
     expect(find.text('Anna Customer'), findsOneWidget);
     expect(find.text('Continue Job'), findsOneWidget);
 
+    await tester.ensureVisible(find.byKey(const Key('continue_job_job-run')));
     await tester.tap(find.byKey(const Key('continue_job_job-run')));
     await tester.pumpAndSettle();
     expect(find.byType(JobDetailsPage), findsOneWidget);
@@ -269,6 +271,7 @@ void main() {
     expect(find.text('admin@example.com'), findsOneWidget);
     expect(find.text('Administrator'), findsOneWidget);
 
+    await tester.ensureVisible(find.byKey(const Key('account_sign_out')));
     await tester.tap(find.byKey(const Key('account_sign_out')));
     await tester.pumpAndSettle();
     expect(find.byType(LoginPage), findsOneWidget);

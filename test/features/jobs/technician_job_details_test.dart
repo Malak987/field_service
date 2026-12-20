@@ -1,5 +1,6 @@
 import 'package:field_service/app/di/injection.dart';
 import 'package:field_service/app/router/app_routes.dart';
+import 'package:field_service/core/widgets/app_state_views.dart';
 import 'package:field_service/features/admin/presentation/pages/admin_home_page.dart';
 import 'package:field_service/features/customers/data/datasources/customers_local_data_source.dart';
 import 'package:field_service/features/customers/data/models/customer_model.dart';
@@ -10,8 +11,9 @@ import 'package:field_service/features/jobs/domain/entities/job.dart';
 import 'package:field_service/features/jobs/domain/entities/job_customer_info.dart';
 import 'package:field_service/features/jobs/domain/entities/job_status.dart';
 import 'package:field_service/features/jobs/presentation/pages/job_details_page.dart';
+import 'package:field_service/features/jobs/presentation/pages/jobs_page.dart';
 import 'package:field_service/features/jobs/presentation/widgets/jobs_error_state.dart';
-import 'package:field_service/features/jobs/presentation/widgets/jobs_list_item.dart';
+import 'package:field_service/features/jobs/presentation/widgets/jobs_list_card.dart';
 import 'package:field_service/features/technician/presentation/pages/technician_home_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -103,7 +105,7 @@ void main() {
     await tester.tap(find.text('View Jobs'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(JobsListItem), findsOneWidget);
+    expect(find.byType(JobsListCard), findsOneWidget);
     expect(find.text('#101'), findsOneWidget);
     expect(find.text('#102'), findsNothing);
   });
@@ -269,7 +271,7 @@ void main() {
 
     await tester.tap(find.text('View Jobs'));
     await tester.pumpAndSettle();
-    expect(find.byType(JobsListItem), findsNWidgets(2));
+    expect(find.byType(JobsListCard), findsNWidgets(2));
     await tester.tap(find.text('#101'));
     await tester.pumpAndSettle();
 
@@ -331,7 +333,15 @@ void main() {
     // The list cannot load while offline...
     await tester.tap(find.text('View Jobs'));
     await tester.pumpAndSettle();
-    expect(find.byType(JobsErrorState), findsOneWidget);
+    // The redesigned Jobs list renders its failure with the shared
+    // AppErrorStateView (JobsErrorState remains the details-page surface).
+    expect(
+      find.descendant(
+        of: find.byType(JobsPage),
+        matching: find.byType(AppErrorStateView),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('#101'), findsNothing);
 
     // ...and a direct details URL shows the error surface with zero

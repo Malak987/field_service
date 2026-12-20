@@ -53,6 +53,9 @@ void main() {
     );
     expect(app.authentication.accountDeletionConfirmCalls, 0);
 
+    await tester.ensureVisible(
+      find.byKey(const Key('account_delete_open_confirmation')),
+    );
     await tester.tap(
       find.byKey(const Key('account_delete_open_confirmation')),
     );
@@ -88,6 +91,9 @@ void main() {
     );
     await tester.tap(find.byKey(const Key('account_delete_request_preview')));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const Key('account_delete_open_confirmation')),
+    );
     await tester.tap(
       find.byKey(const Key('account_delete_open_confirmation')),
     );

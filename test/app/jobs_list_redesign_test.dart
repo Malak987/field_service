@@ -59,11 +59,22 @@ void main() {
     expect(find.byType(JobsListCard), findsNWidgets(2));
     expect(find.text('#1001'), findsOneWidget);
     expect(find.text('Mina Customer'), findsOneWidget);
-    expect(find.text('Omar Technician'), findsOneWidget);
+    // The redesigned list card names the assignee on every admin card,
+    // including closed jobs (both fixtures are assigned to Omar).
+    expect(find.text('Omar Technician'), findsNWidgets(2));
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey<String>('job_card_one')),
+        matching: find.text('Omar Technician'),
+      ),
+      findsOneWidget,
+    );
     expect(find.byKey(const Key('create_job_fab')), findsOneWidget);
     expect(find.text('Assigned · 1'), findsOneWidget);
     expect(find.text('Completed · 1'), findsOneWidget);
 
+    await tester.ensureVisible(find.byKey(const ValueKey<String>('job_card_one')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey<String>('job_card_one')));
     await tester.pumpAndSettle();
     expect(find.byType(JobDetailsPage), findsOneWidget);
@@ -111,6 +122,12 @@ void main() {
     expect(find.byType(JobsListCard), findsOneWidget);
     expect(find.text('#1002'), findsOneWidget);
 
+    // Query + category compose to an empty result: "Lena" is the home
+    // renovation job, so Kitchen Renovation + "Lena" matches nothing. (The
+    // query is entered again — it was cleared above, and Kitchen alone
+    // legitimately matches job #1001.)
+    await tester.enterText(find.byKey(const Key('jobs_search_field')), 'Lena');
+    await tester.pumpAndSettle();
     await tester.tap(find.byType(ChoiceChip).at(1));
     await tester.pumpAndSettle();
     expect(find.text('No matching jobs'), findsOneWidget);

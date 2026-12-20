@@ -25,38 +25,48 @@ class LanguageSwitcher extends StatelessWidget {
 
     return Semantics(
       label: l10n.selectLanguage,
-      child: Container(
-        padding: const EdgeInsetsDirectional.all(AppSpacing.xs),
-        decoration: BoxDecoration(
-          color: surfaceColor,
-          borderRadius: AppRadius.controlDirectional,
-          border: Border.all(
-            color: borderColor,
-            width: AppDimensions.borderWidth,
+      // Shrinks (never grows) to fit a bounded parent, so both options stay
+      // fully visible and tappable on small phones at the largest font
+      // sizes. Unbounded parents (e.g. a plain Row) see no change.
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: AlignmentDirectional.centerEnd,
+        child: Container(
+          padding: const EdgeInsetsDirectional.all(AppSpacing.xs),
+          decoration: BoxDecoration(
+            color: surfaceColor,
+            borderRadius: AppRadius.controlDirectional,
+            border: Border.all(
+              color: borderColor,
+              width: AppDimensions.borderWidth,
+            ),
           ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            const Padding(
-              padding: EdgeInsetsDirectional.only(
-                start: AppSpacing.sm,
-                end: AppSpacing.xs,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              const Padding(
+                padding: EdgeInsetsDirectional.only(
+                  start: AppSpacing.sm,
+                  end: AppSpacing.xs,
+                ),
+                child: Icon(
+                  Icons.language_outlined,
+                  size: AppDimensions.iconSm,
+                ),
               ),
-              child: Icon(Icons.language_outlined, size: AppDimensions.iconSm),
-            ),
-            _LanguageOptionChip(
-              label: l10n.languageEnglish,
-              isSelected: activeLocale.languageCode == 'en',
-              onTap: () => localeCubit?.setLocale(const Locale('en')),
-            ),
-            const SizedBox(width: AppSpacing.xxs),
-            _LanguageOptionChip(
-              label: l10n.languageGerman,
-              isSelected: activeLocale.languageCode == 'de',
-              onTap: () => localeCubit?.setLocale(const Locale('de')),
-            ),
-          ],
+              _LanguageOptionChip(
+                label: l10n.languageEnglish,
+                isSelected: activeLocale.languageCode == 'en',
+                onTap: () => localeCubit?.setLocale(const Locale('en')),
+              ),
+              const SizedBox(width: AppSpacing.xxs),
+              _LanguageOptionChip(
+                label: l10n.languageGerman,
+                isSelected: activeLocale.languageCode == 'de',
+                onTap: () => localeCubit?.setLocale(const Locale('de')),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -78,22 +88,31 @@ class _LanguageOptionChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final ColorScheme colors = context.colors;
 
-    return Material(
-      color: isSelected ? colors.primary : Colors.transparent,
-      borderRadius: BorderRadius.circular(AppRadius.sm),
-      child: InkWell(
-        onTap: onTap,
+    // Screen readers announce each option as a button and which language is
+    // active. Previously only the tap action was exposed, so the selection
+    // was conveyed by colour alone.
+    return Semantics(
+      container: true,
+      button: true,
+      selected: isSelected,
+      inMutuallyExclusiveGroup: true,
+      child: Material(
+        color: isSelected ? colors.primary : Colors.transparent,
         borderRadius: BorderRadius.circular(AppRadius.sm),
-        child: Padding(
-          padding: const EdgeInsetsDirectional.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.xs + 2,
-          ),
-          child: Text(
-            label,
-            style: AppTextStyles.bodySmall.copyWith(
-              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-              color: isSelected ? colors.onPrimary : colors.onSurface,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(AppRadius.sm),
+          child: Padding(
+            padding: const EdgeInsetsDirectional.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.xs + 2,
+            ),
+            child: Text(
+              label,
+              style: AppTextStyles.bodySmall.copyWith(
+                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                color: isSelected ? colors.onPrimary : colors.onSurface,
+              ),
             ),
           ),
         ),

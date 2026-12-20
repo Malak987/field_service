@@ -213,6 +213,18 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// The category is chosen on two always-visible selection cards (the
+  /// redesigned form replaced the category dropdown); tap the card itself.
+  Future<void> selectCategory(WidgetTester tester, String label) async {
+    final Finder card = find.descendant(
+      of: find.byKey(const Key('create_job_category_dropdown')),
+      matching: find.text(label),
+    );
+    await tester.ensureVisible(card);
+    await tester.tap(card);
+    await tester.pumpAndSettle();
+  }
+
   // ---------------------------------------------------------------------------
   // Create Job visibility per role
   // ---------------------------------------------------------------------------
@@ -374,15 +386,12 @@ void main() {
 
     // 4–6 — the category selector offers EXACTLY the two business values;
     // pick Kitchen Renovation. Legacy categories are gone for good.
-    await tester.tap(find.byKey(const Key('create_job_category_dropdown')));
-    await tester.pumpAndSettle();
     expect(find.text('Home Renovation'), findsOneWidget);
     expect(find.text('Kitchen Renovation'), findsOneWidget);
     expect(find.text('Kitchen Installation'), findsNothing);
     expect(find.text('Renovation'), findsNothing);
     expect(find.text('Maintenance'), findsNothing);
-    await tester.tap(find.text('Kitchen Renovation').last);
-    await tester.pumpAndSettle();
+    await selectCategory(tester, 'Kitchen Renovation');
 
     // 7 — the admin's initial description (the customer's request, NOT the
     // technician's future Work Details).
@@ -427,9 +436,17 @@ void main() {
     expect(created.jobType, JobCategory.kitchenRenovation);
     expect(created.assignedAt, serverStartedAt);
 
-    // The job immediately appears in the admin Jobs list.
+    // The job immediately appears in the admin Jobs list. (The list's
+    // category filter chips also spell "Kitchen Renovation", so the category
+    // is checked on the job's own card.)
     expect(find.text('#${created.jobNumber}'), findsOneWidget);
-    expect(find.text('Kitchen Renovation'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(ValueKey<String>('job_card_${created.id}')),
+        matching: find.text('Kitchen Renovation'),
+      ),
+      findsOneWidget,
+    );
   });
 
   // Checklist 4+31 (UI level): the selector offers exactly the two supported
@@ -448,16 +465,19 @@ void main() {
     await openJobs(tester);
     await openCreateJob(tester);
 
-    await tester.tap(find.byKey(const Key('create_job_category_dropdown')));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(DropdownMenuItem<String>), findsNWidgets(2));
+    // Exactly two selectable options inside the category selector.
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('create_job_category_dropdown')),
+        matching: find.byType(InkWell),
+      ),
+      findsNWidgets(2),
+    );
     expect(find.text('Home Renovation'), findsOneWidget);
     expect(find.text('Kitchen Renovation'), findsOneWidget);
 
     // Select Home Renovation and keep the choice visible in the form.
-    await tester.tap(find.text('Home Renovation').last);
-    await tester.pumpAndSettle();
+    await selectCategory(tester, 'Home Renovation');
     expect(find.text('Home Renovation'), findsWidgets);
 
     // Leave the form via the back button (ends on the non-Drift Jobs
@@ -512,11 +532,7 @@ void main() {
       const Key('create_job_customer_dropdown'),
       'Thomas Schneider',
     );
-    await selectDropdownItem(
-      tester,
-      const Key('create_job_category_dropdown'),
-      'Kitchen Renovation',
-    );
+    await selectCategory(tester, 'Kitchen Renovation');
     await selectDropdownItem(
       tester,
       const Key('create_job_technician_dropdown'),
@@ -606,11 +622,7 @@ void main() {
       const Key('create_job_customer_dropdown'),
       customer,
     );
-    await selectDropdownItem(
-      tester,
-      const Key('create_job_category_dropdown'),
-      category,
-    );
+    await selectCategory(tester, category);
     await tester.enterText(
       find.byKey(const Key('create_job_description_field')),
       description,
@@ -643,6 +655,11 @@ void main() {
     await openCreateJob(tester);
     await fillAndSubmit(tester);
     expect(find.byType(JobsPage), findsOneWidget);
+
+    // Let the first success snackbar expire so it does not cover the form's
+    // bottom action button (same pattern as the hand-off test below).
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
 
     // Second creation — the number must come from the server again.
     await openCreateJob(tester);
@@ -773,7 +790,13 @@ void main() {
     await tester.tap(find.text('View Jobs'));
     await tester.pumpAndSettle();
     expect(find.text('#${created.jobNumber}'), findsOneWidget);
-    expect(find.text('Kitchen Renovation'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(ValueKey<String>('job_card_${created.id}')),
+        matching: find.text('Kitchen Renovation'),
+      ),
+      findsOneWidget,
+    );
 
     // The technician executes: Start Job works on the created job.
     await tester.tap(find.text('#${created.jobNumber}'));
