@@ -102,7 +102,7 @@ workflows:
           echo "$DEVICE_ID" > /tmp/heimwerk-ipad-device
           xcrun simctl boot "$DEVICE_ID" || true
           xcrun simctl bootstatus "$DEVICE_ID" -b
-          xcrun simctl status_bar "$DEVICE_ID" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 --batteryState unplugged --batteryLevel 100
+          xcrun simctl status_bar "$DEVICE_ID" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 --batteryState discharging --batteryLevel 100
       - name: Capture real Flutter screens on iPad
         script: |
           DEVICE_ID=$(cat /tmp/heimwerk-ipad-device)
